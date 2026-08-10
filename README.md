@@ -1,3 +1,13 @@
-# Chelo StoryFlow AI
+This repository contains the Chelo / StoryFlow AI mock application.
 
-Initial commit placeholder to allow branch creation. The full StoryFlow AI application will be implemented on the `storyflow/initial-impl` branch.
+Run locally:
+
+1. npm install
+2. npm run dev
+
+
+Features (mock):
+- Dashboard, Projects, Script editor, Characters, Scenes, Storyboard
+- Mock AI generation for text, images, and video
+- LocalStorage persistence
+
