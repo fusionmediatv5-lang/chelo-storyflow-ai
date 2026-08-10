@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useApp, Project as ProjectType, Scene, Character } from '../state/app'
 import { IconPlus, IconSave } from '../components/icons'
+import { uid } from '../utils/id'
 
 function useProject(projectId?: string){
   const { projects, updateProject, createProject, deleteProject } = useApp()
@@ -69,7 +70,7 @@ function CharactersPanel({ project }:{ project: ProjectType }){
   useEffect(() => setList(project.characters || []), [project.id])
 
   function create(){
-    const c: Character = { id: Date.now().toString(), name: 'New Character', description: '' }
+    const c: Character = { id: uid(), name: 'New Character', description: '' }
     const next = [c, ...list]
     setList(next)
     updateProject(project.id, { characters: next })
@@ -90,7 +91,7 @@ function CharactersPanel({ project }:{ project: ProjectType }){
   function duplicate(id: string){
     const src = list.find(x => x.id === id)
     if (!src) return
-    const copy = { ...JSON.parse(JSON.stringify(src)), id: Date.now().toString(), name: src.name + ' (Copy)' }
+    const copy = { ...JSON.parse(JSON.stringify(src)), id: uid(), name: src.name + ' (Copy)' }
     const next = [copy, ...list]
     setList(next)
     updateProject(project.id, { characters: next })
@@ -130,7 +131,7 @@ function ScenesPanel({ project }:{ project: ProjectType }){
   useEffect(() => setList(project.scenes || []), [project.id])
 
   function create(){
-    const s: Scene = { id: Date.now().toString(), title: 'New Scene', description: '' }
+    const s: Scene = { id: uid(), title: 'New Scene', description: '' }
     const next = [s, ...list]
     setList(next)
     updateProject(project.id, { scenes: next })
@@ -151,7 +152,7 @@ function ScenesPanel({ project }:{ project: ProjectType }){
   function duplicate(id: string){
     const src = list.find(x => x.id === id)
     if (!src) return
-    const copy = { ...JSON.parse(JSON.stringify(src)), id: Date.now().toString(), title: src.title + ' (Copy)' }
+    const copy = { ...JSON.parse(JSON.stringify(src)), id: uid(), title: src.title + ' (Copy)' }
     const next = [copy, ...list]
     setList(next)
     updateProject(project.id, { scenes: next })
@@ -208,12 +209,10 @@ function ScenesPanel({ project }:{ project: ProjectType }){
 function Storyboard({ project }:{ project: ProjectType }){
   const { updateProject, addNotification } = useApp()
   const [loadingId, setLoadingId] = useState<string | null>(null)
-  const [images, setImages] = useState<Record<string,string>>({})
+  const [images, setImages] = useState<Record<string,string>>(project.storyboardImages || {})
 
   useEffect(()=>{
-    const imgs: Record<string,string> = {}
-    project.scenes?.forEach(s => { if (s.id && images[s.id]) imgs[s.id]=images[s.id] })
-    setImages(imgs)
+    setImages(project.storyboardImages || {})
   },[project.id])
 
   async function generate(sceneId: string){
@@ -265,7 +264,7 @@ function GenerateVideoPanel({ project }:{ project: ProjectType }){
     }
     // create mock export
     const blob = new Blob([`Mock video for project ${project.title}`], { type: 'video/mp4' })
-    const exportRecord = { id: Date.now().toString(), type: 'video', name: `${project.title}-render.mp4`, createdAt: new Date().toISOString(), blobUrl: URL.createObjectURL(blob) }
+    const exportRecord = { id: uid(), type: 'video', name: `${project.title}-render.mp4`, createdAt: new Date().toISOString(), blobUrl: URL.createObjectURL(blob) }
     const nextExports = [...(project.exports||[]), exportRecord]
     updateProject(project.id, { exports: nextExports })
     setRendering(false)
@@ -363,6 +362,31 @@ function VersionsPanel({ project }:{ project: ProjectType }){
   )
 }
 
+function IntegrationsPanel({ project }:{ project: ProjectType }){
+  const { updateProject, addNotification } = useApp()
+  const settings = project.settings || {}
+  function toggle(key: string){
+    const next = { ...(project.settings||{}), [key]: !settings[key] }
+    updateProject(project.id, { settings: next })
+    addNotification('Integration updated', 'success')
+  }
+  return (
+    <div>
+      <h2 className="text-lg font-semibold">Integrations</h2>
+      <div className="mt-3 grid gap-2">
+        {['aiService','imageGen','videoGen'].map(k => (
+          <div key={k} className="p-3 bg-gray-900 rounded flex items-center justify-between">
+            <div className="capitalize">{k}</div>
+            <div>
+              <button onClick={() => toggle(k)} className={`px-3 py-1 rounded ${settings[k] ? 'bg-green-600' : 'bg-gray-700'}`}>{settings[k] ? 'Enabled' : 'Disabled'}</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function ProjectWorkspace(){
   const { projectId } = useParams()
   const nav = useNavigate()
@@ -378,7 +402,7 @@ export default function ProjectWorkspace(){
 
   if (!project) return <div>Project not found</div>
 
-  const tabs = ['Script','AI','Characters','Scenes','Storyboard','Generate','Timeline','Exports','Versions','Settings']
+  const tabs = ['Script','AI','Characters','Scenes','Storyboard','Generate','Timeline','Exports','Versions','Settings','Integrations']
   const [active, setActive] = useState('Script')
 
   return (
@@ -423,6 +447,7 @@ export default function ProjectWorkspace(){
               </div>
             </div>
           )}
+          {active==='Integrations' && <IntegrationsPanel project={project} />}
         </div>
       </section>
     </div>
