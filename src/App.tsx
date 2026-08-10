@@ -4,6 +4,7 @@ import Dashboard from './views/Dashboard'
 import ProjectWorkspace from './views/ProjectWorkspace'
 import Account from './views/Account'
 import { AppProvider, useApp } from './state/app'
+import Notifications from './components/Notifications'
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ function Shell() {
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900">
+      <Notifications />
       <header className="bg-white border-b">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link to="/" className="font-bold text-lg">Chelo / StoryFlow</Link>
